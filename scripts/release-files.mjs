@@ -10,7 +10,7 @@ export const ZIP = path.join(OUT_DIR, 'Jobberson.zip');
 export const MANIFEST = path.join(OUT_DIR, 'release-manifest.json');
 
 export const INCLUDE = [
-  'package.json', 'package-lock.json', 'satori-ui.css', 'README.md', '.env.example', 'INICIAR.bat',
+  'package.json', 'package-lock.json', 'satori-ui.css', 'README.md', 'README.es.md', '.env.example', 'INICIAR.bat',
   'server', 'web', 'profile.example', 'docs', 'scripts',
 ];
 export const SKIP = new Set(['node_modules', 'dist', '.env', 'db.json']);

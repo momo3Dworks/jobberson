@@ -1,5 +1,7 @@
 # Cómo conseguir contactos y correos a medida
 
+> 🇬🇧 English version: [CONTACTS.md](CONTACTS.md)
+
 La app no trae contactos: cada persona arma su lista según su carrera. Hay tres formas.
 
 ## 1. A mano
