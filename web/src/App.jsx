@@ -4,6 +4,7 @@ import Icon from './icons.jsx';
 import { Tutorial, MobileAccess } from './Modals.jsx';
 import Logo from './Logo.jsx';
 import Loader from './Loader.jsx';
+import SectorFunnel from './Funnel.jsx';
 
 const CREDIT = { x: 'https://x.com/MoMo3DWorks', portfolio: 'https://yebersonortaportfolio.vercel.app/' };
 
@@ -202,27 +203,13 @@ function Resumen({ s }) {
     ['drafts', s.emails.filter((e) => e.status !== 'sent').length], ['sent', sent.length],
     ['replies', replied], ['rate', rate + '%'],
   ];
-  const rows = SECTOR_KEYS.map((k) => {
-    const cs = s.contacts.filter((c) => c.sector === k);
-    return { k, total: cs.length, sent: cs.filter((c) => ['sent', 'replied'].includes(c.status)).length, replied: cs.filter((c) => c.status === 'replied').length };
-  });
-  const max = Math.max(1, ...rows.map((r) => r.total));
   return (
     <>
       <div className="kpis">{kpis.map(([k, v], n) => (
         <div className="sat-glass kpi" key={k} style={{ '--i': n }}><span className="sat-panel__title">{t('kpi.' + k)}</span><b className="sat-climate__clock">{v}</b></div>
       ))}</div>
       <Heading code="01" title={t('funnel')} />
-      <table className="sat-glass funnel mj-cards">
-        <thead><tr><th>{t('sector')}</th><th>{t('contacts')}</th><th>{t('sentCol')}</th><th>{t('repliedCol')}</th><th style={{ width: '40%' }}></th></tr></thead>
-        <tbody>{rows.map((r) => (
-          <tr key={r.k}>
-            <td className="mj-card-title">{t('sectors.' + r.k)}</td>
-            <td data-label={t('contacts')}>{r.total}</td><td data-label={t('sentCol')}>{r.sent}</td><td data-label={t('repliedCol')}>{r.replied}</td>
-            <td className="mj-card-wide"><div className="bar"><i style={{ width: `${(r.total / max) * 100}%` }} /><i className="b2" style={{ width: `${(r.sent / max) * 100}%` }} /><i className="b3" style={{ width: `${(r.replied / max) * 100}%` }} /></div></td>
-          </tr>
-        ))}</tbody>
-      </table>
+      <SectorFunnel contacts={s.contacts} replies={s.replies} />
       <Heading code="02" title={t('workflow')} />
       <ol className="sat-glass steps">
         {t('steps').map(([b, rest]) => <li key={b}><b>{b}</b> {rest}</li>)}

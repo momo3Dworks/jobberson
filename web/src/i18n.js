@@ -27,7 +27,8 @@ const es = {
   estatus: { draft: 'Borrador', approved: 'Aprobado', queued: 'En cola', sent: 'Enviado', failed: 'Error' },
 
   kpi: { contacts: 'Contactos', withEmail: 'Con email', drafts: 'Borradores', sent: 'Enviados', replies: 'Respuestas', rate: 'Tasa de respuesta' },
-  funnel: 'Embudo por sector', sector: 'Sector', contacts: 'Contactos', sentCol: 'Enviados', repliedCol: 'Respondieron',
+  funnel: 'Embudo por sector',
+  fn: { contacts: 'Contactos', sent: 'Enviados', replied: 'Respondieron', sentOnly: 'Enviados sin respuesta', unsent: 'Sin enviar', ofContactsT: 'de los contactos', ofSentT: 'de los enviados', rateShort: 'Tasa', chart: 'Gráfico', table: 'Tabla', view: 'Vista', legend: 'Leyenda', best: 'Mejor tasa', rate: 'Tasa de respuesta', axis: 'contactos por sector', empty: 'Aún no hay contactos. Agrega o importa algunos para ver el embudo.' }, sector: 'Sector', contacts: 'Contactos', sentCol: 'Enviados', repliedCol: 'Respondieron',
   workflow: 'Flujo de trabajo',
   steps: [
     ['Contactos:', 'importa la investigación o agrega contactos a mano (solo emails publicados, con su fuente).'],
@@ -149,7 +150,8 @@ const en = {
   estatus: { draft: 'Draft', approved: 'Approved', queued: 'Queued', sent: 'Sent', failed: 'Error' },
 
   kpi: { contacts: 'Contacts', withEmail: 'With email', drafts: 'Drafts', sent: 'Sent', replies: 'Replies', rate: 'Reply rate' },
-  funnel: 'Funnel by sector', sector: 'Sector', contacts: 'Contacts', sentCol: 'Sent', repliedCol: 'Replied',
+  funnel: 'Funnel by sector',
+  fn: { contacts: 'Contacts', sent: 'Sent', replied: 'Replied', sentOnly: 'Sent, no reply yet', unsent: 'Not sent', ofContactsT: 'of contacts', ofSentT: 'of sent', rateShort: 'Rate', chart: 'Chart', table: 'Table', view: 'View', legend: 'Legend', best: 'Best rate', rate: 'Reply rate', axis: 'contacts per sector', empty: 'No contacts yet. Add or import some to see the funnel.' }, sector: 'Sector', contacts: 'Contacts', sentCol: 'Sent', repliedCol: 'Replied',
   workflow: 'Workflow',
   steps: [
     ['Contacts:', 'import your research or add contacts by hand (published emails only, with their source).'],
