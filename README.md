@@ -18,6 +18,7 @@ It works in **English and Spanish**, on **desktop and mobile**, and it includes 
 ## Contents
 
 - [Before you start: privacy](#before-you-start-privacy)
+- [Recommended: use it with an AI assistant](#recommended-use-it-with-an-ai-assistant)
 - [What you need](#what-you-need)
 - [Installation](#installation)
 - [Setup, step by step](#setup-step-by-step)
@@ -50,6 +51,44 @@ Three things in the folder are **personal**. Don't share them with anyone:
 | `data/` | Your contacts, emails, replies, activity log and your phone access PIN |
 
 Everything else is the app itself, and it's safe to share.
+
+---
+
+## Recommended: use it with an AI assistant
+
+Jobberson works on its own, but it gets **much better results when you set it up with the help of an AI model**. The hardest part of cold outreach isn't sending emails: it's knowing **which sectors fit your career** and **what to say to each one**. That's exactly where an AI assistant shines.
+
+**Our recommendations** (either one works great):
+
+- **[Antigravity IDE](https://antigravity.google/)** with **Gemini 4 Hydrogen** (or the most recent Gemini model available to you).
+- **[Claude Code](https://claude.com/claude-code)** with **any Claude model** (Opus, Sonnet or Haiku). It runs in your terminal, in VS Code or in the Claude desktop app.
+
+Open the Jobberson folder in the tool of your choice. Any capable AI coding assistant can do the same job, but these are the ones we recommend.
+
+### What the assistant can do for you
+
+1. **Analyze your résumé.** Give it your CV/résumé and it identifies your strengths, your measurable achievements and the kind of companies that would value them.
+2. **Pick the sectors that fit your career.** Jobberson has 6 sectors (marketing, design, architecture, engineering, sales and retail). The assistant tells you which ones are cohesive with your profile and what each one cares about.
+3. **Fill in your profile.** It completes `profile/profile.json` (titles in English and Spanish, signature, résumé file names).
+4. **Write your templates.** It replaces every `[COMPLETA: …]` in `profile/templates.js` with your real experience, adapted to each sector and in both languages.
+5. **Build your contact list.** With the research brief in [`docs/CONTACTS.md`](docs/CONTACTS.md), it finds companies with **publicly published** emails and creates `data/leads.research.json`.
+6. **Write tailored emails.** It drafts a specific email for each company in `data/custom-emails.js`, which you review and load from **Drafts → Load tailored emails**.
+
+### How to start
+
+1. Install Antigravity IDE or Claude Code and open the Jobberson folder in it.
+2. Copy your résumé PDF into the `profile/` folder.
+3. Ask the assistant, for example:
+
+   > *"Read my résumé in profile/cv-en.pdf and the README. Tell me which of Jobberson's 6 sectors fit my career best and why. Then fill in profile/profile.json and replace every [COMPLETA: …] in profile/templates.js with my real achievements, adapted to each sector, in English and Spanish."*
+
+   And later:
+
+   > *"Following the brief in docs/CONTACTS.md, find 30 companies in [your countries] that fit my profile and create data/leads.research.json. Only use emails the companies publish themselves."*
+
+4. **Read everything it writes before you send anything.** You're the one who signs each email: make sure every achievement and every detail about a company is true.
+
+> 🔒 **Privacy:** when you share your résumé with an AI assistant, its content is sent to that model's provider. Share only what you're comfortable with. **Never give the assistant your `.env` file or your Gmail app password**: it doesn't need them, and Jobberson handles sending on its own.
 
 ---
 
@@ -174,6 +213,8 @@ becomes, for example:
 ```text
 • Redesigned the checkout of a national retailer and raised conversion by 18%.
 ```
+
+> 💡 This is the step where an [AI assistant](#recommended-use-it-with-an-ai-assistant) helps the most: it can read your résumé and write these templates for you, adapted to each sector.
 
 Tips:
 - Write **2–3 achievements with numbers** that matter to that sector, not your whole résumé.
