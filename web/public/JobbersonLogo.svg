@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 249.296 249.296">
+  <defs>
+    <style>
+      .cls-1{fill:url(#linear-gradient-1)}
+    </style>
+    <linearGradient id="linear-gradient-1" x1="161.118" y1="34.716" x2="155.329" y2="232.453" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.996" stop-color="#dff5b6"/>
+      <stop offset="1" stop-color="#000000"/>
+      <stop offset="1" stop-color="#bdffb5"/>
+    </linearGradient>
+  </defs>
+  <title>Artboard 1</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path d="M110.367 120.554 L63.167 32.354 L96.367 32.354 L144.179 120.554 Z M155.329 168.354 L155.329 32.354 L186.129 32.354 L186.129 165.754 C186.129 178.021 184.195 187.954 180.329 195.554 C176.462 203.154 171.129 208.688 164.329 212.154 C157.529 215.621 147.447 216.941 138.381 216.941 C128.604 216.941 121.648 214.798 118.763 214.094 C104.399 210.586 65.434 194.732 63.167 194.199 L63.167 170.248 C65.301 170.781 119.187 190.354 129.329 192.154 C131.724 192.58 134.262 192.754 136.929 192.754 C141.062 192.754 144.495 191.954 147.229 190.354 C149.962 188.754 151.995 186.121 153.329 182.454 C154.662 178.788 155.329 174.088 155.329 168.354 Z" class="cls-1"/>
+  </g>
+  <g id="Layer_2" data-name="Layer 2">
+  </g>
+  <g id="Layer_3" data-name="Layer 3">
+  </g>
+</svg>

@@ -1,0 +1,17 @@
+{
+  "name": "Nombre Apellido",
+  "shortName": "Nombre",
+  "title": {
+    "es": "Tu cargo | Tu especialidad",
+    "en": "Your title | Your specialty"
+  },
+  "email": "tucorreo@gmail.com",
+  "phone": "+54 11 0000-0000",
+  "city": "Ciudad, País",
+  "portfolio": "https://tu-portfolio.com",
+  "linkedin": "https://www.linkedin.com/in/tu-perfil/",
+  "cv": {
+    "es": "cv-es.pdf",
+    "en": "cv-en.pdf"
+  }
+}

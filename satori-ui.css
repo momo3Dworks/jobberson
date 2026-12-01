@@ -1,0 +1,1721 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   SATORI UI · "ambient glass" design system (standalone)
+   Extracted from SATORI Engine. One file, no build step, no dependencies.
+
+   USO
+   ───
+   1. <link rel="stylesheet" href="satori-ui.css">  (or import it in your bundler)
+   2. Wrap the app:  <div class="sat-app"> … </div>
+   3. Components are plain HTML + classes (see the CLASS MAP below).
+
+   TEMA DINÁMICO (opcional)
+   ────────────────────────
+   The accent colour is OKLCH and driven by two custom properties on :root.
+   Change them from JS and every surface re-tints smoothly (they are
+   registered with @property, so they animate):
+
+     document.documentElement.style.setProperty('--sat-hue', '205')      // 0–360
+     document.documentElement.style.setProperty('--sat-chroma', '0.13')  // 0.08–0.2
+
+   Presets: amber 62 · cyan 205 · violet 290 · magenta 352.
+   SATORI maps time of day → hue (dawn 62 → noon 205 → dusk 352) and raises
+   chroma at dawn/dusk.
+
+   CLASS MAP
+   ─────────
+   Layout       .sat-app · .sat-hud[data-hidden] · .sat-topbar · .sat-topbar__actions
+   Surfaces     .sat-glass · .sat-views · .sat-climate-card · .sat-popover · .sat-sheet
+                .sat-drawer[data-open] · .sat-tabbar · .sat-toast
+   Panel        .sat-panel > .sat-panel__header (> .sat-panel__code, .sat-panel__title,
+                .sat-panel__meta) + body
+   Buttons      .sat-icon-btn[aria-pressed|aria-expanded] · .sat-link-btn · .sat-chip
+                (.sat-chip__dot/__label/__sub, --fallback) · .sat-choice[aria-pressed]
+                · .sat-waypoint[aria-pressed] · .sat-tabbar__btn · .sat-start
+   Slider       .sat-slider > .sat-slider__head (> label.sat-slider__label,
+                output.sat-slider__value) + input.sat-range
+                Set inline: style="--attr-min:0; --attr-max:100; --control-value:42"
+                and keep --control-value in sync on input (WebKit fill).
+   Loader       .sat-loader[data-leaving] · .sat-ring > progress.sat-ring__progress
+                (style="--value:42") · .sat-start
+   Brand        .sat-brand · .sat-brand__logo · .sat-brand__title · .sat-brand__kanji
+   Overlays     .sat-letterbox[data-active] · .sat-cinema-exit · .sat-toast-region
+   Utilities    .sat-mono · .sat-sr-only · kbd
+
+   Top-layer components use native <dialog popover> (.sat-popover) and modal
+   <dialog> (.sat-sheet); entry/exit animate with @starting-style.
+   All motion respects prefers-reduced-motion.
+   Browser baseline: OKLCH, CSS nesting, :has(), @property (Chrome/Edge 120+,
+   Safari 17.4+, Firefox 128+).
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Fonts (remove if you self-host Inter, Space Mono and Noto Serif JP). */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;500&text=%E6%82%9F%E3%82%8A&display=swap');
+
+/* ═══ Design system ═══ */
+
+@property --sat-hue {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 205;
+}
+
+@property --sat-chroma {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0.13;
+}
+
+@property --value {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+:root {
+  --sat-hue: 205;
+  --sat-chroma: 0.13;
+
+  --sat-accent: oklch(0.82 var(--sat-chroma) var(--sat-hue));
+  --sat-accent-hi: oklch(0.95 calc(var(--sat-chroma) * 0.55) var(--sat-hue));
+  --sat-accent-dim: oklch(0.82 var(--sat-chroma) var(--sat-hue) / 0.28);
+  --sat-accent-ghost: oklch(0.82 var(--sat-chroma) var(--sat-hue) / 0.1);
+  --sat-accent-ink: oklch(0.2 0.04 var(--sat-hue));
+
+  --sat-bg: oklch(0.12 0.01 260);
+  --sat-glass: oklch(0.17 0.012 260 / 0.58);
+  --sat-glass-strong: oklch(0.15 0.012 260 / 0.88);
+  --sat-line: oklch(1 0 0 / 0.1);
+  --sat-line-strong: oklch(1 0 0 / 0.18);
+  --sat-text: oklch(0.97 0.008 250);
+  --sat-text-2: oklch(0.82 0.012 250);
+  --sat-text-3: oklch(0.68 0.014 250);
+  --sat-warn: oklch(0.82 0.15 75);
+
+  --sat-mono: 'Space Mono', ui-monospace, 'Cascadia Mono', monospace;
+  --sat-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sat-jp: 'Noto Serif JP', 'Yu Mincho', 'Hiragino Mincho ProN', serif;
+
+  --sat-radius-lg: 22px;
+  --sat-radius: 14px;
+  --sat-radius-sm: 10px;
+  --sat-blur: blur(22px) saturate(1.5);
+  --sat-shadow: 0 24px 60px -20px oklch(0 0 0 / 0.7), 0 2px 8px oklch(0 0 0 / 0.35);
+  --sat-glow: 0 0 0 1px var(--sat-accent-dim), 0 0 28px -6px var(--sat-accent-dim);
+  --sat-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sat-gap: clamp(12px, 1.6vw, 20px);
+  --sat-edge: max(16px, env(safe-area-inset-top, 0px));
+  --target-size: 36px;
+
+  @media (pointer: coarse) {
+    --target-size: 44px;
+  }
+
+  /* Slow drift of the accent when the sun jumps (e.g. a reload or reset). */
+  transition:
+    --sat-hue 700ms var(--sat-ease),
+    --sat-chroma 700ms var(--sat-ease);
+}
+
+.sat-app {
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+  background: var(--sat-bg);
+  color: var(--sat-text);
+  font-family: var(--sat-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.sat-mono {
+  font-family: var(--sat-mono);
+}
+
+.sat-sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:where(.sat-hud, .sat-sheet, .sat-popover, .sat-drawer, .sat-loader, .sat-toast) :focus-visible,
+.sat-cinema-exit:focus-visible {
+  outline: 2px solid var(--sat-accent);
+  outline-offset: 3px;
+}
+
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.6em;
+  padding: 0.05em 0.4em;
+  border: 1px solid var(--sat-line-strong);
+  border-block-end-width: 2px;
+  border-radius: 5px;
+  font: 600 0.92em/1.2 var(--sat-mono);
+  color: var(--sat-text-2);
+}
+
+/* ── Shared glass surface ─────────────────────────────────────────────────
+   Gradient hairline border: a padding-box fill over a border-box gradient. */
+
+.sat-glass,
+.sat-views,
+.sat-climate-card,
+.sat-popover,
+.sat-sheet,
+.sat-drawer,
+.sat-tabbar,
+.sat-toast {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--sat-glass), var(--sat-glass)) padding-box,
+    linear-gradient(
+        150deg,
+        oklch(1 0 0 / 0.22),
+        oklch(1 0 0 / 0.04) 40%,
+        var(--sat-accent-dim) 100%
+      )
+      border-box;
+  -webkit-backdrop-filter: var(--sat-blur);
+  backdrop-filter: var(--sat-blur);
+  box-shadow: var(--sat-shadow);
+  color: var(--sat-text);
+}
+
+/* ── HUD layout ─────────────────────────────────────────────────────────── */
+
+.sat-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  transition: opacity 500ms var(--sat-ease);
+
+  & > *,
+  & .sat-topbar > * {
+    pointer-events: auto;
+  }
+
+  &[data-hidden='true'] {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    & .sat-topbar,
+    & .sat-views,
+    & .sat-climate-card,
+    & .sat-tabbar {
+      transition: translate 650ms var(--sat-ease);
+    }
+    &[data-hidden='true'] .sat-topbar {
+      translate: 0 -24px;
+    }
+    &[data-hidden='true'] :is(.sat-views, .sat-tabbar) {
+      translate: -50% 28px;
+    }
+    &[data-hidden='true'] .sat-climate-card {
+      translate: 0 28px;
+    }
+  }
+}
+
+.sat-topbar {
+  position: absolute;
+  inset-block-start: var(--sat-edge);
+  inset-inline: max(20px, env(safe-area-inset-left, 0px)) max(20px, env(safe-area-inset-right, 0px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  pointer-events: none;
+}
+
+.sat-topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── Brand ─────────────────────────────────────────────────────────────── */
+
+.sat-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-inline-size: 0;
+  user-select: none;
+  filter: drop-shadow(0 2px 14px oklch(0 0 0 / 0.6));
+}
+
+.sat-brand__logo {
+  inline-size: 38px;
+  block-size: 38px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 10px var(--sat-accent-dim));
+}
+
+.sat-brand__title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font: 800 19px/1 var(--sat-sans);
+  letter-spacing: 0.32em;
+  color: var(--sat-text);
+}
+
+.sat-brand__kanji {
+  font: 500 15px/1 var(--sat-jp);
+  letter-spacing: 0.08em;
+  color: var(--sat-accent);
+  text-shadow: 0 0 14px var(--sat-accent-dim);
+}
+
+.sat-brand__sub {
+  margin: 5px 0 0;
+  font: 400 10px/1.2 var(--sat-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sat-text-3);
+  white-space: nowrap;
+}
+
+/* ── Buttons ───────────────────────────────────────────────────────────── */
+
+.sat-icon-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--target-size);
+  block-size: var(--target-size);
+  padding: 0;
+  border: 1px solid var(--sat-line);
+  border-radius: 50%;
+  background: var(--sat-glass);
+  -webkit-backdrop-filter: var(--sat-blur);
+  backdrop-filter: var(--sat-blur);
+  color: var(--sat-text-2);
+  cursor: pointer;
+  transition:
+    color 200ms,
+    border-color 200ms,
+    background-color 200ms,
+    box-shadow 300ms;
+
+  &:hover {
+    color: var(--sat-text);
+    border-color: var(--sat-line-strong);
+  }
+
+  &[aria-pressed='true'],
+  &[aria-expanded='true'] {
+    color: var(--sat-accent-hi);
+    border-color: var(--sat-accent-dim);
+    box-shadow: var(--sat-glow);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition-property: color, border-color, background-color, box-shadow, scale;
+    &:active {
+      scale: 0.94;
+    }
+  }
+}
+
+.sat-link-btn {
+  min-block-size: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--sat-accent-dim);
+  border-radius: 999px;
+  background: var(--sat-accent-ghost);
+  color: var(--sat-accent-hi);
+  font: 700 10px/1 var(--sat-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--sat-accent-dim);
+  }
+}
+
+/* Pipeline chip */
+
+.sat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-block-size: var(--target-size);
+  padding: 0 14px 0 12px;
+  border: 1px solid var(--sat-line);
+  border-radius: 999px;
+  background: var(--sat-glass);
+  -webkit-backdrop-filter: var(--sat-blur);
+  backdrop-filter: var(--sat-blur);
+  color: var(--sat-text);
+  cursor: pointer;
+  transition:
+    border-color 200ms,
+    box-shadow 300ms;
+
+  &:hover {
+    border-color: var(--sat-accent-dim);
+    box-shadow: var(--sat-glow);
+  }
+}
+
+.sat-chip__dot {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--sat-accent);
+  box-shadow: 0 0 10px var(--sat-accent);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: sat-breathe 2.8s ease-in-out infinite;
+  }
+
+  .sat-chip--fallback & {
+    background: var(--sat-warn);
+    box-shadow: 0 0 10px var(--sat-warn);
+  }
+}
+
+.sat-chip__label {
+  font: 700 12px/1 var(--sat-sans);
+  letter-spacing: 0.04em;
+}
+
+.sat-chip__sub {
+  font: 400 10px/1 var(--sat-mono);
+  letter-spacing: 0.08em;
+  color: var(--sat-text-3);
+}
+
+@keyframes sat-breathe {
+  50% {
+    opacity: 0.45;
+    scale: 0.8;
+  }
+}
+
+/* ── Panels (layout only; the container provides the glass) ──────────── */
+
+.sat-panel {
+  min-inline-size: 0;
+  user-select: none;
+}
+
+.sat-panel__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-block-end: 14px;
+}
+
+.sat-panel__code {
+  font: 700 10px/1 var(--sat-mono);
+  color: var(--sat-accent);
+  letter-spacing: 0.1em;
+}
+
+.sat-panel__title {
+  margin: 0;
+  font: 600 11px/1 var(--sat-sans);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--sat-text-2);
+}
+
+.sat-panel__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.sat-panel__icon {
+  color: var(--sat-accent);
+}
+
+/* ── Desktop placement ──────────────────────────────────────────────────── */
+
+/* Slim viewpoint bar, bottom centre. */
+.sat-views {
+  position: absolute;
+  inset-block-end: max(20px, env(safe-area-inset-bottom, 0px));
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  padding: 6px;
+  border-radius: 999px;
+
+  & .sat-panel__header {
+    display: none; /* the buttons are self-explanatory; keep the bar slim */
+  }
+
+  & .sat-waypoints__grid {
+    display: flex;
+    gap: 4px;
+  }
+
+  & .sat-waypoint {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 40px;
+    padding: 0 16px 0 12px;
+    border-color: transparent;
+    border-radius: 999px;
+    background: transparent;
+
+    &::after {
+      inset: auto 18px 3px;
+      block-size: 1.5px;
+    }
+
+    &:hover {
+      translate: none;
+    }
+  }
+
+  & .sat-waypoint__key {
+    order: 3;
+    margin-inline-start: 2px;
+    opacity: 0.7;
+  }
+
+  & .sat-waypoint__icon {
+    inline-size: 16px;
+    block-size: 16px;
+  }
+
+  & .sat-waypoint__label {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}
+
+/* Compact atmosphere card, bottom right. */
+.sat-climate-card {
+  position: absolute;
+  inset-block-end: max(20px, env(safe-area-inset-bottom, 0px));
+  inset-inline-end: max(20px, env(safe-area-inset-right, 0px));
+  inline-size: 248px;
+  padding: 14px 16px 12px;
+  border-radius: var(--sat-radius-lg);
+
+  /* Ambient light leaking from the top edge. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -1px 22% auto;
+    block-size: 1px;
+    background: linear-gradient(90deg, transparent, var(--sat-accent), transparent);
+    pointer-events: none;
+  }
+
+  & .sat-panel__header {
+    margin-block-end: 6px;
+  }
+
+  & .sat-climate__clock {
+    font-size: 26px;
+  }
+
+  & .sat-dial {
+    max-block-size: 52px;
+    margin-block: 2px 4px;
+  }
+
+  & .sat-slider + .sat-slider {
+    margin-block-start: 4px;
+  }
+
+  & .sat-range {
+    block-size: 24px;
+  }
+}
+
+/* ── Atmosphere ─────────────────────────────────────────────────────────── */
+
+.sat-climate__readout {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-block: -4px 2px;
+}
+
+.sat-climate__clock {
+  font: 700 34px/1 var(--sat-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--sat-text);
+  text-shadow: 0 0 24px var(--sat-accent-dim);
+}
+
+.sat-climate__phase {
+  font: 600 11px/1 var(--sat-sans);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--sat-accent);
+}
+
+.sat-dial {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  margin-block: 4px 8px;
+  overflow: visible;
+}
+
+.sat-dial__track {
+  fill: none;
+  stroke: var(--sat-line-strong);
+  stroke-width: 1;
+  stroke-dasharray: 2 5;
+}
+
+.sat-dial__fill {
+  fill: none;
+  stroke: var(--sat-accent);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px var(--sat-accent));
+}
+
+.sat-dial__horizon {
+  stroke: var(--sat-line-strong);
+  stroke-width: 1;
+}
+
+.sat-dial__tick {
+  fill: var(--sat-text-3);
+}
+
+.sat-dial__sun {
+  fill: var(--sat-accent-hi);
+}
+
+.sat-stop {
+  stop-color: var(--sat-accent);
+}
+.sat-stop--sky {
+  stop-opacity: 0.26;
+}
+.sat-stop--clear {
+  stop-opacity: 0;
+}
+.sat-stop--core {
+  stop-color: var(--sat-accent-hi);
+}
+.sat-stop--glow {
+  stop-opacity: 0.5;
+}
+
+/* ── Native range slider (per modern-web-guidance "slider") ─────────────── */
+
+.sat-slider {
+  display: grid;
+  gap: 4px;
+
+  & + & {
+    margin-block-start: 10px;
+  }
+}
+
+.sat-slider__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sat-slider__label {
+  font: 500 11px/1.2 var(--sat-sans);
+  color: var(--sat-text-2);
+}
+
+.sat-slider__value {
+  font: 700 11px/1.2 var(--sat-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--sat-text);
+}
+
+.sat-slider__scale {
+  display: flex;
+  justify-content: space-between;
+  padding-inline: 2px;
+  font: 400 9px/1 var(--sat-mono);
+  color: var(--sat-text-3);
+}
+
+.sat-range {
+  --slider-track-size: 4px;
+  --slider-thumb-size: 18px;
+  --slider-track-color: oklch(1 0 0 / 0.16);
+  --slider-fill-color: var(--sat-accent);
+  --slider-direction: to right;
+  /* --attr-min / --attr-max / --control-value are set inline by <Slider>. */
+  --slider-progress: calc(
+    (var(--control-value) - var(--attr-min)) / (var(--attr-max) - var(--attr-min)) * 100%
+  );
+
+  &:dir(rtl) {
+    --slider-direction: to left;
+  }
+
+  appearance: none;
+  inline-size: 100%;
+  block-size: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--sat-accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+.sat-range::-webkit-slider-runnable-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(
+    var(--slider-direction),
+    var(--slider-fill-color) var(--slider-progress),
+    var(--slider-track-color) var(--slider-progress)
+  );
+}
+
+.sat-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+  border: 3px solid var(--sat-accent);
+  border-radius: 50%;
+  background: var(--sat-bg);
+  box-shadow: 0 0 0 4px var(--sat-accent-ghost), 0 0 16px var(--sat-accent-dim);
+}
+
+.sat-range::-moz-range-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: 999px;
+  background: var(--slider-track-color);
+}
+
+.sat-range::-moz-range-progress {
+  block-size: var(--slider-track-size);
+  border-radius: 999px;
+  background: var(--slider-fill-color);
+}
+
+.sat-range::-moz-range-thumb {
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  box-sizing: border-box;
+  border: 3px solid var(--sat-accent);
+  border-radius: 50%;
+  background: var(--sat-bg);
+  box-shadow: 0 0 0 4px var(--sat-accent-ghost), 0 0 16px var(--sat-accent-dim);
+}
+
+/* ── Viewpoints ─────────────────────────────────────────────────────────── */
+
+.sat-waypoints__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(128px, 1fr));
+  gap: 10px;
+}
+
+.sat-waypoint {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 10px;
+  min-block-size: 76px;
+  padding: 12px 14px;
+  border: 1px solid var(--sat-line);
+  border-radius: var(--sat-radius);
+  background: oklch(1 0 0 / 0.03);
+  color: var(--sat-text-2);
+  text-align: start;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    color 200ms,
+    border-color 250ms,
+    background-color 250ms,
+    box-shadow 350ms;
+
+  /* Light sweep that settles on the active card. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: auto 14px 0;
+    block-size: 2px;
+    border-radius: 2px;
+    background: var(--sat-accent);
+    box-shadow: 0 0 12px var(--sat-accent);
+    opacity: 0;
+    scale: 0 1;
+    transition:
+      opacity 300ms,
+      scale 450ms var(--sat-ease);
+  }
+
+  &:hover {
+    color: var(--sat-text);
+    border-color: var(--sat-line-strong);
+    background: oklch(1 0 0 / 0.06);
+  }
+
+  &[aria-pressed='true'] {
+    color: var(--sat-text);
+    border-color: var(--sat-accent-dim);
+    background: linear-gradient(160deg, var(--sat-accent-ghost), transparent 70%);
+    box-shadow: inset 0 0 22px -10px var(--sat-accent);
+
+    &::after {
+      opacity: 1;
+      scale: 1 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition-property: color, border-color, background-color, box-shadow, translate;
+    &:hover {
+      translate: 0 -2px;
+    }
+  }
+}
+
+.sat-waypoint__key {
+  grid-row: 1;
+  grid-column: 2;
+  justify-self: end;
+  font: 700 10px/1 var(--sat-mono);
+  color: var(--sat-text-3);
+}
+
+.sat-waypoint__icon {
+  grid-row: 1;
+  grid-column: 1;
+  color: var(--sat-text-3);
+  transition: color 250ms;
+
+  .sat-waypoint:is(:hover, [aria-pressed='true']) & {
+    color: var(--sat-accent);
+  }
+}
+
+.sat-waypoint__label {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  font: 600 12px/1.2 var(--sat-sans);
+  letter-spacing: 0.01em;
+}
+
+/* ── Renderer choices ───────────────────────────────────────────────────── */
+
+.sat-renderer__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.sat-choice {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--sat-line);
+  border-radius: var(--sat-radius);
+  background: oklch(1 0 0 / 0.03);
+  color: var(--sat-text-2);
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 200ms,
+    background-color 200ms,
+    box-shadow 300ms;
+
+  &:hover:not(:disabled) {
+    border-color: var(--sat-line-strong);
+    color: var(--sat-text);
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--sat-accent-dim);
+    background: var(--sat-accent-ghost);
+    box-shadow: var(--sat-glow);
+    color: var(--sat-text);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.sat-choice__icon {
+  color: var(--sat-accent);
+}
+
+.sat-choice__label {
+  font: 700 14px/1 var(--sat-sans);
+}
+
+.sat-choice__sub {
+  font: 400 10px/1.3 var(--sat-mono);
+  color: var(--sat-text-3);
+}
+
+.sat-renderer__note {
+  margin: 12px 0 0;
+  font: 400 11px/1.5 var(--sat-sans);
+  color: var(--sat-text-3);
+  text-wrap: pretty;
+
+  &.sat-renderer__note--warn {
+    color: var(--sat-warn);
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ── Keyboard hints ─────────────────────────────────────────────────────── */
+
+.sat-hints {
+  position: absolute;
+  inset-block-end: max(28px, env(safe-area-inset-bottom, 0px));
+  inset-inline-start: max(24px, env(safe-area-inset-left, 0px));
+  margin: 0;
+  font: 400 10px/1.8 var(--sat-sans);
+  color: var(--sat-text-3);
+  text-align: start;
+  max-inline-size: 300px;
+  text-wrap: balance;
+  pointer-events: none;
+
+  @media (max-width: 1360px) {
+    display: none;
+  }
+}
+
+/* ── Top-layer surfaces: popover + sheet (per "animate-to-from-top-layer") */
+
+.sat-popover,
+.sat-sheet {
+  box-sizing: border-box; /* <dialog> defaults to content-box: padding would overflow 100% */
+  max-inline-size: 100%;
+  opacity: 0;
+  padding: 18px;
+  transition-property: opacity, translate, scale, display, overlay;
+  transition-duration: 280ms;
+  transition-timing-function: var(--sat-ease);
+  transition-behavior: allow-discrete;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 120ms;
+  }
+}
+
+.sat-popover {
+  position: fixed;
+  inset: calc(var(--sat-edge) + var(--target-size) + 12px) max(20px, env(safe-area-inset-right, 0px)) auto auto;
+  margin: 0;
+  inline-size: min(360px, calc(100vw - 40px));
+  border-radius: var(--sat-radius-lg);
+  background:
+    linear-gradient(var(--sat-glass-strong), var(--sat-glass-strong)) padding-box,
+    linear-gradient(150deg, oklch(1 0 0 / 0.22), oklch(1 0 0 / 0.04) 40%, var(--sat-accent-dim)) border-box;
+
+  @media (prefers-reduced-motion: no-preference) {
+    translate: 0 -8px;
+    scale: 0.97;
+    transform-origin: top right;
+  }
+
+  &:popover-open {
+    opacity: 1;
+
+    @starting-style {
+      opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      translate: 0 0;
+      scale: 1;
+
+      @starting-style {
+        translate: 0 -8px;
+        scale: 0.97;
+      }
+    }
+  }
+}
+
+.sat-sheet {
+  inline-size: min(100%, 560px);
+  max-inline-size: 100%;
+  max-block-size: min(86dvh, 640px);
+  margin: auto auto 0;
+  padding: 22px 20px max(22px, env(safe-area-inset-bottom, 0px));
+  border-radius: var(--sat-radius-lg) var(--sat-radius-lg) 0 0;
+  border-block-end: 0;
+  background:
+    linear-gradient(var(--sat-glass-strong), var(--sat-glass-strong)) padding-box,
+    linear-gradient(180deg, var(--sat-accent-dim), oklch(1 0 0 / 0.04)) border-box;
+  overflow: auto;
+
+  @media (prefers-reduced-motion: no-preference) {
+    translate: 0 40px;
+  }
+
+  &:modal {
+    overscroll-behavior: contain;
+  }
+
+  &[open] {
+    opacity: 1;
+
+    @starting-style {
+      opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      translate: 0 0;
+
+      @starting-style {
+        translate: 0 40px;
+      }
+    }
+  }
+
+  /* Grab handle */
+  &::before {
+    content: '';
+    display: block;
+    inline-size: 40px;
+    block-size: 4px;
+    margin: -8px auto 16px;
+    border-radius: 999px;
+    background: var(--sat-line-strong);
+  }
+
+  &::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background-color: oklch(0.05 0.01 260 / 0);
+    -webkit-backdrop-filter: blur(0);
+    backdrop-filter: blur(0);
+    transition-property: background-color, backdrop-filter, display, overlay;
+    transition-duration: 280ms;
+    transition-behavior: allow-discrete;
+  }
+
+  &[open]::backdrop {
+    background-color: oklch(0.05 0.01 260 / 0.55);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+
+    @starting-style {
+      background-color: oklch(0.05 0.01 260 / 0);
+      -webkit-backdrop-filter: blur(0);
+      backdrop-filter: blur(0);
+    }
+  }
+
+  & .sat-waypoints__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ── Mobile tab bar ─────────────────────────────────────────────────────── */
+
+.sat-tabbar {
+  position: absolute;
+  inset-block-end: max(16px, env(safe-area-inset-bottom, 0px));
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 999px;
+}
+
+.sat-tabbar__btn {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-inline-size: 72px;
+  min-block-size: 52px;
+  padding: 7px 10px 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sat-text-3);
+  font: 600 10px/1 var(--sat-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color 200ms,
+    background-color 250ms;
+
+  &[aria-pressed='true'] {
+    color: var(--sat-accent-hi);
+    background: var(--sat-accent-ghost);
+  }
+}
+
+/* ── Settings drawer ────────────────────────────────────────────────────── */
+
+.sat-drawer {
+  position: fixed;
+  z-index: 110;
+  inset-block: calc(var(--sat-edge) + var(--target-size) + 12px) max(16px, env(safe-area-inset-bottom, 0px));
+  inset-inline-end: max(16px, env(safe-area-inset-right, 0px));
+  display: flex;
+  flex-direction: column;
+  inline-size: min(360px, calc(100vw - 32px));
+  border-radius: var(--sat-radius-lg);
+  background:
+    linear-gradient(var(--sat-glass-strong), var(--sat-glass-strong)) padding-box,
+    linear-gradient(150deg, oklch(1 0 0 / 0.2), oklch(1 0 0 / 0.04) 40%, var(--sat-accent-dim)) border-box;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 300ms var(--sat-ease),
+    visibility 0s 300ms;
+
+  @media (prefers-reduced-motion: no-preference) {
+    translate: 24px 0;
+    transition:
+      opacity 300ms var(--sat-ease),
+      translate 420ms var(--sat-ease),
+      visibility 0s 420ms;
+  }
+
+  &[data-open='true'] {
+    opacity: 1;
+    visibility: visible;
+    translate: 0 0;
+    transition-delay: 0s;
+  }
+}
+
+.sat-drawer__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 16px 12px 20px;
+  border-block-end: 1px solid var(--sat-line);
+
+  & > div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+}
+
+.sat-drawer__title {
+  margin: 0;
+  font: 600 11px/1 var(--sat-sans);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--sat-text-2);
+}
+
+.sat-drawer__body {
+  flex: 1;
+  min-block-size: 0;
+  padding: 8px 6px 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sat-accent-dim) transparent;
+}
+
+/* ── Toast ──────────────────────────────────────────────────────────────── */
+
+.sat-toast-region {
+  position: fixed;
+  z-index: 120;
+  inset-block-start: calc(var(--sat-edge) + var(--target-size) + 16px);
+  inset-inline: 0;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.sat-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-inline-size: min(440px, calc(100vw - 32px));
+  padding: 8px 8px 8px 14px;
+  border-radius: 999px;
+  pointer-events: auto;
+  opacity: 1;
+  transition: opacity 300ms;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.sat-toast__icon {
+  flex: none;
+  color: var(--sat-warn);
+}
+
+.sat-toast__text {
+  margin: 0;
+  font: 400 12px/1.35 var(--sat-sans);
+  color: var(--sat-text-2);
+
+  & strong {
+    color: var(--sat-text);
+    font-weight: 600;
+  }
+}
+
+/* ── Audio equaliser ────────────────────────────────────────────────────── */
+
+.sat-audio__bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  block-size: 14px;
+}
+
+.sat-audio__bar {
+  inline-size: 2px;
+  block-size: 40%;
+  border-radius: 2px;
+  background: currentColor;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: sat-eq 1s ease-in-out infinite;
+
+    &:nth-child(2) {
+      animation-delay: -0.3s;
+    }
+    &:nth-child(3) {
+      animation-delay: -0.6s;
+    }
+    &:nth-child(4) {
+      animation-delay: -0.15s;
+    }
+  }
+
+  &:nth-child(2) {
+    block-size: 80%;
+  }
+  &:nth-child(3) {
+    block-size: 55%;
+  }
+}
+
+@keyframes sat-eq {
+  0%,
+  100% {
+    block-size: 25%;
+  }
+  50% {
+    block-size: 100%;
+  }
+}
+
+/* ── Cinema mode ────────────────────────────────────────────────────────── */
+
+.sat-letterbox {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    block-size: 11vh;
+    background: oklch(0.04 0 0);
+    scale: 1 0;
+    transition: scale 700ms var(--sat-ease);
+  }
+
+  &::before {
+    inset-block-start: 0;
+    transform-origin: top;
+  }
+
+  &::after {
+    inset-block-end: 0;
+    transform-origin: bottom;
+  }
+
+  &[data-active='true']::before,
+  &[data-active='true']::after {
+    scale: 1 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::before,
+    &::after {
+      transition: none;
+    }
+  }
+}
+
+.sat-cinema-exit {
+  position: fixed;
+  z-index: 95;
+  inset-block-end: calc(5.5vh - 18px);
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 36px;
+  padding: 0 16px;
+  border: 1px solid oklch(1 0 0 / 0.12);
+  border-radius: 999px;
+  background: oklch(0.1 0 0 / 0.6);
+  color: var(--sat-text-3);
+  font: 500 11px/1 var(--sat-sans);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 300ms;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+    color: var(--sat-text);
+  }
+}
+
+/* ── Loader ─────────────────────────────────────────────────────────────── */
+
+.sat-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 110%, oklch(0.2 0.03 260), var(--sat-bg) 60%);
+  color: var(--sat-text);
+  clip-path: circle(150% at 50% 50%);
+  transition: opacity 700ms var(--sat-ease);
+
+  &[data-leaving='true'] {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 700ms var(--sat-ease) 150ms,
+      clip-path 900ms var(--sat-ease);
+
+    &[data-leaving='true'] {
+      clip-path: circle(0% at 50% 50%);
+    }
+  }
+}
+
+.sat-loader__aurora {
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(40% 35% at 30% 40%, var(--sat-accent-dim), transparent 70%),
+    radial-gradient(35% 30% at 70% 60%, oklch(0.7 0.15 calc(var(--sat-hue) + 140) / 0.18), transparent 70%);
+  filter: blur(40px);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: sat-aurora 16s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes sat-aurora {
+  to {
+    rotate: 18deg;
+    scale: 1.15;
+  }
+}
+
+.sat-loader__grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.07;
+  background-image: repeating-linear-gradient(0deg, oklch(1 0 0 / 0.5) 0 1px, transparent 1px 3px);
+  mix-blend-mode: overlay;
+}
+
+.sat-loader__kanji {
+  /* Physical offsets: in vertical writing-mode the logical axes rotate. */
+  position: absolute;
+  top: 50%;
+  right: clamp(16px, 7vw, 120px);
+  translate: 0 -50%;
+  writing-mode: vertical-rl;
+  font: 300 clamp(120px, 22vh, 260px)/1 var(--sat-jp);
+  color: transparent;
+  -webkit-text-stroke: 1px oklch(1 0 0 / 0.08);
+  user-select: none;
+}
+
+.sat-loader__center {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+}
+
+.sat-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-block-end: 18px;
+}
+
+.sat-ring__progress {
+  --size: 156px;
+  --thickness: 2px;
+  --track-color: oklch(1 0 0 / 0.1);
+  --fill-color: var(--sat-accent);
+
+  appearance: none;
+  inline-size: var(--size);
+  block-size: var(--size);
+  border-radius: 50%;
+  border: 0;
+  background: conic-gradient(var(--fill-color) calc(var(--value) * 1%), var(--track-color) 0);
+  mask-image: radial-gradient(
+    transparent calc(50% - var(--thickness)),
+    black calc(50% - var(--thickness) + 0.5px)
+  );
+  filter: drop-shadow(0 0 8px var(--sat-accent));
+  transition: --value 0s;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition-duration: 0.5s;
+  }
+
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    --fill-color: CanvasText;
+    --track-color: Canvas;
+  }
+
+  &::-webkit-progress-bar,
+  &::-webkit-progress-value {
+    background: none;
+  }
+}
+
+.sat-ring__progress::-moz-progress-bar {
+  background: none;
+}
+
+.sat-ring__content {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  inline-size: 120px;
+  block-size: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--sat-accent-ghost), transparent 70%);
+}
+
+.sat-ring__logo {
+  inline-size: 62px;
+  block-size: 62px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 16px var(--sat-accent-dim));
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: sat-float 4s ease-in-out infinite;
+  }
+}
+
+@keyframes sat-float {
+  50% {
+    translate: 0 -4px;
+  }
+}
+
+.sat-loader__title {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  font: 800 clamp(40px, 7vw, 76px)/0.9 var(--sat-sans);
+  letter-spacing: 0.34em;
+  margin-inline-end: -0.34em; /* optically re-centre the tracked word */
+  background: linear-gradient(180deg, var(--sat-text) 30%, oklch(0.75 0.03 var(--sat-hue)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: sat-track-in 1.6s var(--sat-ease) both;
+  }
+}
+
+.sat-loader__title-sub {
+  font: 400 12px/1 var(--sat-mono);
+  letter-spacing: 0.9em;
+  text-transform: uppercase;
+  color: var(--sat-accent);
+  -webkit-text-fill-color: var(--sat-accent);
+}
+
+@keyframes sat-track-in {
+  from {
+    letter-spacing: 0.08em;
+    opacity: 0;
+    filter: blur(8px);
+  }
+}
+
+.sat-loader__tagline {
+  margin: 0;
+  font: 400 13px/1.4 var(--sat-sans);
+  color: var(--sat-text-3);
+}
+
+.sat-loader__status {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  inline-size: min(320px, 80vw);
+  margin-block-start: 18px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--sat-line);
+  font: 400 10px/1 var(--sat-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sat-text-3);
+}
+
+.sat-loader__percent {
+  color: var(--sat-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.sat-loader__meta {
+  margin: 4px 0 0;
+  font: 400 10px/1.4 var(--sat-mono);
+  letter-spacing: 0.1em;
+  color: var(--sat-text-3);
+}
+
+.sat-loader__credit {
+  position: absolute;
+  inset-block-end: max(20px, env(safe-area-inset-bottom, 0px));
+  margin: 0;
+  font: 400 10px/1 var(--sat-mono);
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: var(--sat-text-3);
+}
+
+.sat-start {
+  position: relative;
+  min-inline-size: 200px;
+  min-block-size: 52px;
+  margin-block-start: 8px;
+  padding: 0 34px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background:
+    linear-gradient(var(--sat-bg), var(--sat-bg)) padding-box,
+    conic-gradient(from var(--sat-angle, 0deg), var(--sat-accent), transparent 30%, var(--sat-accent) 60%, transparent 85%)
+      border-box;
+  color: var(--sat-text);
+  font: 700 12px/1 var(--sat-sans);
+  letter-spacing: 0.5em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    box-shadow 400ms,
+    opacity 300ms,
+    color 300ms;
+
+  &:hover:not(:disabled) {
+    box-shadow: 0 0 40px -6px var(--sat-accent);
+    color: var(--sat-accent-hi);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: progress;
+  }
+
+  &:not(:disabled) {
+    opacity: 1;
+
+    @starting-style {
+      opacity: 0.35;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: sat-orbit 3.2s linear infinite;
+    }
+  }
+}
+
+.sat-start__label {
+  margin-inline-end: -0.5em;
+}
+
+@property --sat-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes sat-orbit {
+  to {
+    --sat-angle: 360deg;
+  }
+}
+
+/* ── Responsive ─────────────────────────────────────────────────────────── */
+
+@media (max-width: 1000px) {
+  .sat-brand__sub {
+    display: none;
+  }
+
+  .sat-chip__sub {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .sat-brand__title {
+    font-size: 16px;
+    letter-spacing: 0.24em;
+  }
+
+  .sat-brand__kanji {
+    display: none;
+  }
+
+  .sat-chip {
+    display: none; /* the GPU tab covers it */
+  }
+
+  .sat-tabbar__btn {
+    min-inline-size: 64px;
+  }
+
+  .sat-loader__kanji {
+    right: 8px;
+    font-size: 110px;
+  }
+}
+
+@media (max-height: 640px) and (min-width: 1001px) {
+  .sat-climate-card .sat-dial {
+    display: none;
+  }
+}
+
+/* The card already shows the time large; screen readers still get it from
+   the input's aria-valuetext. */
+.sat-climate-card .sat-slider:first-of-type .sat-slider__value {
+  display: none;
+}
+
+/* ═══ Base (optional) ═══════════════════════════════════════════════════════
+   Full-viewport dark canvas app. Drop this block if your app scrolls. */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  background-color: #0b0d12;
+  color-scheme: dark;
+}
+
+/* ═══ Perf monitor skin (optional) ════════════════════════════════════════
+   Only for apps using r3f-webgpu-perf / r3f-perf. */
+:root {
+  --perf-bg: oklch(0.15 0.012 260 / 0.88);
+  --perf-glass: oklch(1 0 0 / 0.03);
+  --perf-border: oklch(1 0 0 / 0.1);
+  --perf-text: oklch(0.97 0.008 250);
+  --perf-text-dim: oklch(0.82 0.012 250);
+  --perf-text-muted: oklch(0.68 0.014 250);
+  --perf-gauge-bg: oklch(1 0 0 / 0.05);
+  --perf-fps: var(--sat-accent);
+  --perf-gpu: var(--sat-accent-hi);
+  --perf-cpu: oklch(0.85 0.1 calc(var(--sat-hue) + 60));
+  --perf-success: var(--sat-accent);
+  --perf-warning: oklch(0.82 0.15 75);
+  --perf-danger: oklch(0.7 0.2 15);
+  --perf-gradient-primary: linear-gradient(135deg, var(--sat-accent), var(--sat-accent-hi));
+  --perf-gradient-glow: radial-gradient(ellipse at center, var(--sat-accent-ghost) 0%, transparent 70%);
+  --perf-radius: 14px;
+  --perf-radius-sm: 8px;
+  --perf-padding: 10px;
+}
+
+.perf-panel {
+  top: calc(max(16px, env(safe-area-inset-top, 0px)) + 64px) !important;
+  background: var(--perf-bg) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.5) !important;
+  backdrop-filter: blur(22px) saturate(1.5) !important;
+  border: 1px solid var(--perf-border) !important;
+  box-shadow: 0 24px 60px -20px oklch(0 0 0 / 0.7) !important;
+  font-family: 'Space Mono', monospace !important;
+  font-size: 10px !important;
+}
+
+.perf-metric-label {
+  letter-spacing: 0.14em !important;
+}
+
+/* The monitor is a dev overlay: out of the way in cinema mode and on phones. */
+.perf-panel {
+  transition: opacity 400ms;
+}
+body:has(.sat-letterbox[data-active='true']) .perf-panel,
+body:has(.sat-loader) .perf-panel {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (max-width: 700px) {
+  .perf-panel {
+    display: none !important;
+  }
+}

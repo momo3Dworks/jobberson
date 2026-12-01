@@ -1,0 +1,27 @@
+{
+  "name": "jobberson",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -n api,web,movil -c blue,magenta,green \"node --watch-path=server --watch-path=profile --watch-path=.env server/index.js\" \"vite web\" \"vite build web --watch --logLevel warn\"",
+    "server": "node server/index.js",
+    "build": "vite build web",
+    "start": "npm run build && node server/index.js",
+    "package": "node scripts/package.mjs",
+    "release:check": "node scripts/check-release.mjs"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "imapflow": "^1.0.170",
+    "nodemailer": "^6.9.16",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "vite": "^6.0.5"
+  }
+}
