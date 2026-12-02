@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { I18n, makeT, detectLang, saveLang, useT } from './i18n.js';
 import Icon from './icons.jsx';
-import { Tutorial, MobileAccess } from './Modals.jsx';
+import { Tutorial, MobileAccess, ConfirmHost, ask } from './Modals.jsx';
 import Logo from './Logo.jsx';
 import Loader from './Loader.jsx';
 import SectorFunnel from './Funnel.jsx';
@@ -133,6 +133,7 @@ function Shell({ lang, switchLang }) {
           <Icon name="help" size={18} />
         </button>
       )}
+      <ConfirmHost />
       <Tutorial open={tutorial} onClose={closeTutorial} s={s} goTab={setTab} />
       <MobileAccess open={mobile} onClose={() => setMobile(false)} />
 
@@ -285,7 +286,7 @@ function Contactos({ s, run, busy }) {
                 <label>{t('notes')}<textarea rows={2} value={edit.notes || ''} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} /></label>
                 {c.fitReason && <p className="muted small">{t('whyFit')}: {c.fitReason}</p>}
                 <div className="row">
-                  <button className="danger" onClick={() => confirm(t('confirmDelete', { name: c.company })) && run(() => api('/contacts/' + c.id, 'DELETE'), t('deleted')).then(() => setEdit(null))}>{t('del')}</button>
+                  <button className="danger" onClick={() => ask({ title: t('askDeleteTitle'), message: t('confirmDelete', { name: c.company }), confirm: t('del'), danger: true }).then((ok) => ok && run(() => api('/contacts/' + c.id, 'DELETE'), t('deleted')).then(() => setEdit(null)))}>{t('del')}</button>
                   <button onClick={() => run(() => api('/contacts/' + c.id, 'PATCH', { status: 'do_not_contact' }), t('dncDone')).then(() => setEdit(null))}>{t('dnc')}</button>
                   <span className="grow" />
                   <button onClick={() => setEdit(null)}>{t('cancel')}</button>
@@ -320,19 +321,27 @@ function ContactFields({ v, set }) {
 function Borradores({ list, byId, run, busy, cfg }) {
   const t = useT();
   const [open, setOpen] = useState(null);
-  const approved = list.filter((e) => e.status === 'approved').length;
+  const approved = list.filter((e) => e.status === 'approved' && e.to).length;
+  const withEmail = list.filter((e) => e.to), viaForm = list.filter((e) => !e.to);
+  const [kind, setKind] = useState('email');
+  const shown = kind === 'email' ? withEmail : viaForm;
   return (
     <>
+      <div className="mj-split" role="tablist">
+        <button role="tab" aria-selected={kind === 'email'} onClick={() => setKind('email')}>{t('withEmailTab')} <b>{withEmail.length}</b></button>
+        <button role="tab" aria-selected={kind === 'form'} onClick={() => setKind('form')}>{t('viaFormTab')} <b>{viaForm.length}</b></button>
+      </div>
+      {kind === 'form' && <p className="muted mj-help-text" style={{ marginTop: 0 }}>{t('viaFormHelp')}</p>}
       <div className="toolbar">
         <span className="muted mj-help-text">{t('draftsHelp', { s: cfg.delaySec })}</span>
         <span className="grow" />
         <button disabled={busy} onClick={() => run(() => api('/drafts/import-custom', 'POST'), (r) => t('customLoaded', r))}>{t('loadCustom')}</button>
         <button className="primary mj-fab-action" data-show={approved > 0} disabled={busy || !approved || !cfg.gmailReady}
-          onClick={() => confirm(t('confirmQueue', { n: approved })) && run(() => api('/emails/queue-approved', 'POST'), (r) => t('queued', { n: r.queued }))}>
+          onClick={() => ask({ title: t('askQueueTitle'), message: t('confirmQueue', { n: approved }), confirm: t('sendApproved') }).then((ok) => ok && run(() => api('/emails/queue-approved', 'POST'), (r) => t('queued', { n: r.queued })))}>
           {t('sendApproved')} ({approved})
         </button>
       </div>
-      {list.map((e) => {
+      {shown.map((e) => {
         const c = byId[e.contactId] || {};
         const isOpen = open?.id === e.id;
         return (
@@ -364,7 +373,7 @@ function Borradores({ list, byId, run, busy, cfg }) {
                   <button onClick={() => run(() => api('/emails/' + e.id, 'PATCH', { ...open, status: 'draft' }), t('saved'))}>{t('save')}</button>
                   <button onClick={() => run(() => api('/emails/' + e.id, 'PATCH', { ...open, status: 'approved' }), t('approved')).then(() => setOpen(null))}>{t('approve')}</button>
                   <button className="primary" disabled={busy || !cfg.gmailReady || !open.to}
-                    onClick={() => confirm(t('confirmSend', { to: open.to })) && run(async () => { await api('/emails/' + e.id, 'PATCH', open); return api('/emails/' + e.id + '/send', 'POST'); }, t('sentOk')).then(() => setOpen(null))}>
+                    onClick={() => ask({ title: t('askSendTitle'), message: t('confirmSend', { to: open.to }), confirm: t('sendNow'), doneMessage: t('sentTo', { to: open.to }), action: async () => { await api('/emails/' + e.id, 'PATCH', open); await api('/emails/' + e.id + '/send', 'POST'); } }).then((ok) => ok && run(async () => {}).then(() => setOpen(null)))}>
                     {t('sendNow')}
                   </button>
                 </div>
@@ -373,7 +382,7 @@ function Borradores({ list, byId, run, busy, cfg }) {
           </div>
         );
       })}
-      {!list.length && <p className="empty">{t('noDrafts')}</p>}
+      {!shown.length && <p className="empty">{list.length ? t('noDraftsHere') : t('noDrafts')}</p>}
     </>
   );
 }

@@ -173,3 +173,59 @@ export function MobileAccess({ open, onClose }) {
     </Modal>
   );
 }
+
+// ── Confirmación con nuestros estilos (reemplaza window.confirm) ─────────────────────────
+// Uso: ask({ title, message, confirm, danger }).then((ok) => ok && hacerAlgo())
+let pushConfirm = null;
+export function ask(opts) {
+  return new Promise((resolve) => (pushConfirm ? pushConfirm({ ...opts, resolve }) : resolve(window.confirm(opts.message))));
+}
+
+export function ConfirmHost() {
+  const t = useT();
+  const [q, setQ] = useState(null);
+  const [phase, setPhase] = useState('ask'); // ask | busy | done | error
+  const [err, setErr] = useState('');
+  useEffect(() => { pushConfirm = (x) => { setPhase('ask'); setErr(''); setQ(x); }; return () => { pushConfirm = null; }; }, []);
+  const close = (v) => { q?.resolve(v); setQ(null); };
+  // Con 'action', el modal ejecuta la acción, muestra el resultado y se cierra solo.
+  const confirm = async () => {
+    if (!q.action) return close(true);
+    setPhase('busy');
+    try {
+      await q.action();
+      setPhase('done');
+      setTimeout(() => close(true), 1600);
+    } catch (e) {
+      setErr(t.server(e.message)); setPhase('error');
+    }
+  };
+  const busy = phase === 'busy' || phase === 'done';
+  const icon = phase === 'done' ? 'check' : phase === 'error' ? 'alert' : (q?.icon || (q?.danger ? 'alert' : 'send'));
+  return (
+    <Modal open={!!q} onClose={() => !busy && close(phase === 'done')} label={q?.title || ''} className={'mj-confirm mj-confirm--' + phase}>
+      {q && (
+        <div className="mj-modal__inner">
+          <section className="mj-step mj-confirm__body" aria-live="polite">
+            <div className={'mj-step__icon mj-confirm__icon' + (q.danger || phase === 'error' ? ' mj-confirm__icon--danger' : '') + (phase === 'done' ? ' mj-confirm__icon--ok' : '')} key={icon}>
+              <Icon name={icon} size={phase === 'done' ? 34 : 26} />
+            </div>
+            <h2 className="mj-step__title">{phase === 'done' ? (q.doneTitle || t('sentOkTitle')) : phase === 'error' ? t('sendFailed') : q.title}</h2>
+            <p>{phase === 'error' ? err : phase === 'done' ? (q.doneMessage || q.message) : q.message}</p>
+          </section>
+          <footer className="mj-modal__foot">
+            <span className="grow" />
+            {phase === 'error'
+              ? <button data-autofocus className="primary" onClick={() => close(false)}>{t('tut.close')}</button>
+              : <>
+                  <button disabled={busy} onClick={() => close(false)}>{t('cancel')}</button>
+                  <button data-autofocus disabled={busy} className={(q.danger ? 'danger mj-confirm__danger' : 'primary') + (phase === 'busy' ? ' is-busy' : '')} onClick={confirm}>
+                    {phase === 'busy' ? <><span className="mj-spin" aria-hidden="true" />{q.busyLabel || t('sending')}</> : phase === 'done' ? <><Icon name="check" size={16} /> {q.doneTitle || t('sentOkTitle')}</> : q.confirm}
+                  </button>
+                </>}
+          </footer>
+        </div>
+      )}
+    </Modal>
+  );
+}

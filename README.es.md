@@ -119,6 +119,10 @@ Las empresas sin email se postulan por formulario: abre el borrador y usa **Abri
 - Quien responde "no" pasa a **No contactar**.
 - No se puede enviar nada que tenga marcadores sin completar.
 
+## Si Gmail da "self-signed certificate in certificate chain"
+
+Un antivirus está interceptando tu correo (por ejemplo, el **Mail Shield de AVG o Avast**). Desactiva su análisis de correo/SSL o añade una excepción para Node.js. Jobberson nunca desactiva la verificación de certificados, para proteger tu contraseña.
+
 ## Buenas prácticas
 - Empieza con 20–25 correos por día y sube de a poco.
 - Escribe de martes a jueves, por la mañana en la hora del destinatario.

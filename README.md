@@ -333,6 +333,7 @@ How it's protected:
 
 | Problem | Solution |
 |---|---|
+| **"self-signed certificate in certificate chain"** or **"Secure connection to Gmail blocked"** | An antivirus is intercepting your email (e.g. **AVG/Avast Mail Shield**). Turn off its email/SSL scanning or add an exception for Node.js. Jobberson never disables certificate checks, to keep your password safe. |
 | The header says **"Gmail not set up"** | Check `GMAIL_USER` and `GMAIL_APP_PASSWORD` in `.env`, save, and restart Jobberson. |
 | Sending fails with an **authentication error** | The app password is wrong or was deleted. Create a new one ([Step 1](#step-1-connect-your-gmail-about-3-minutes)). Make sure 2-Step Verification is on. |
 | Yellow banner: **"You are using the example profile"** | You haven't created `profile/` yet. Copy `profile.example` and rename the copy to `profile`. |

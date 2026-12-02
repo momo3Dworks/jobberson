@@ -1057,3 +1057,33 @@ dialog.mj-modal[open]::backdrop {
   .fn-head { grid-template-columns: 1fr auto; padding: 0 8px 4px; }
   .fn-head > span:nth-child(2) { display: none; }
 }
+
+/* Borradores: grupos "Con email" / "Por formulario" */
+.mj .mj-split { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 14px; border: 1px solid var(--sat-line); border-radius: 999px; background: var(--sat-glass); }
+.mj .mj-split button, .mj .mj-split button:hover:not(:disabled) { display: inline-flex; align-items: center; gap: 8px; min-block-size: 34px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: var(--sat-text-3); font: 600 13px/1 var(--sat-sans); }
+.mj .mj-split button[aria-selected='true'] { background: var(--sat-accent-ghost); color: var(--sat-accent-hi); box-shadow: inset 0 0 0 1px var(--sat-accent-dim); }
+.mj .mj-split b { font: 700 11px/1 var(--sat-mono); padding: 3px 7px; border-radius: 999px; background: oklch(1 0 0 / .06); color: var(--sat-text); }
+@media (max-width: 760px) { .mj .mj-split { display: flex; } .mj .mj-split button { flex: 1; justify-content: center; } }
+
+/* Modal de confirmación */
+dialog.mj-modal.mj-confirm { inline-size: min(440px, calc(100vw - 32px)); }
+.mj-confirm__body { text-align: center; padding-block: 28px 18px; }
+.mj-confirm__body .mj-step__icon { margin-inline: auto; }
+.mj-confirm__body p { overflow-wrap: anywhere; }
+.mj-confirm__icon--danger { color: oklch(0.8 0.15 20); background: radial-gradient(circle at 30% 20%, oklch(0.72 0.17 20 / .35), oklch(0.72 0.17 20 / .1) 70%); box-shadow: inset 0 0 0 1px oklch(0.72 0.17 20 / .4), 0 10px 30px -10px oklch(0.72 0.17 20); }
+.mj button.mj-confirm__danger, .mj button.mj-confirm__danger:hover:not(:disabled) { background: oklch(0.62 0.19 22); border-color: oklch(0.62 0.19 22); color: #fff; }
+
+/* Confirmación con progreso: enviando → enviado ✓ */
+.mj-spin { display: inline-block; inline-size: 14px; block-size: 14px; margin-inline-end: 8px; vertical-align: -2px; border-radius: 50%; border: 2px solid currentColor; border-inline-end-color: transparent; animation: mj-spin-r .7s linear infinite; }
+@keyframes mj-spin-r { to { rotate: 360deg; } }
+.mj button.is-busy:disabled { opacity: .85; cursor: progress; }
+.mj-confirm__icon { transition: background 300ms, box-shadow 300ms, color 300ms; }
+.mj-confirm__icon--ok { color: #0b2a17; background: oklch(0.84 0.17 150); box-shadow: 0 0 0 8px oklch(0.84 0.17 150 / .15), 0 0 50px -6px oklch(0.84 0.17 150); }
+.mj-confirm--done .mj-step__title { color: oklch(0.88 0.15 150); }
+.mj-confirm--done .mj-modal__foot button:last-child:disabled { opacity: 1; background: oklch(0.84 0.17 150); border-color: oklch(0.84 0.17 150); color: #0b2a17; }
+@media (prefers-reduced-motion: no-preference) {
+  .mj-confirm__icon--ok { animation: mj-ok-pop 520ms var(--sat-ease) both; }
+  .mj-confirm__icon--ok svg path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: mj-ok-draw 420ms 160ms var(--sat-ease) forwards; }
+}
+@keyframes mj-ok-pop { 0% { scale: .5; } 60% { scale: 1.12; } 100% { scale: 1; } }
+@keyframes mj-ok-draw { to { stroke-dashoffset: 0; } }

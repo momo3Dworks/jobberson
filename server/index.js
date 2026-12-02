@@ -26,6 +26,16 @@ const cfg = {
 // Marcadores que bloquean aprobar/enviar: línea personal sin reescribir o hueco de plantilla sin completar.
 const pendingMarker = (text) => [PERSONALIZE_MARK, '[COMPLETA:'].find((m) => text.includes(m));
 
+// Un antivirus o proxy que intercepta el correo (p. ej. AVG/Avast Mail Shield) re-firma el certificado de Gmail.
+// Nunca se desactiva la verificación TLS: se explica la causa para que el usuario la resuelva.
+function tlsHint(e) {
+  const code = e?.code || '';
+  if (/SELF_SIGNED|UNABLE_TO_VERIFY|CERT_/.test(code) || /self-signed certificate|unable to verify/i.test(e?.message || '')) {
+    return new Error('Conexión segura con Gmail bloqueada: un antivirus o proxy está interceptando el correo (por ejemplo, el Mail Shield de AVG o Avast). Desactiva su análisis de correo o añade una excepción para Node.js, y vuelve a intentarlo.');
+  }
+  return e;
+}
+
 const gmailReady = () => Boolean(cfg.user && cfg.pass);
 
 // ---------- tiny JSON "database" ----------
@@ -105,7 +115,7 @@ async function sendEmail(email) {
   const info = await transporter().sendMail({
     from: `${profile.name} <${cfg.user}>`,
     to: email.to, subject: email.subject, text: email.body, attachments,
-  });
+  }).catch((e) => { throw tlsHint(e); });
   email.status = 'sent'; email.sentAt = now(); email.messageId = info.messageId; email.error = '';
   if (contact && contact.status !== 'replied') contact.status = 'sent';
   log('enviado', `${email.to} — ${email.subject}`);
@@ -134,7 +144,7 @@ async function syncReplies() {
     host: 'imap.gmail.com', port: 993, secure: true,
     auth: { user: cfg.user, pass: cfg.pass }, logger: false,
   });
-  await client.connect();
+  await client.connect().catch((e) => { throw tlsHint(e); });
   let added = 0;
   const lock = await client.getMailboxLock('INBOX');
   try {
