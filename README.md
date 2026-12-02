@@ -132,7 +132,9 @@ Fill them in by following the [setup steps](#setup-step-by-step), then start the
 npm start
 ```
 
-Then open <http://localhost:3001> in your browser. To stop the app, press `Ctrl + C` in the terminal.
+Then open <http://localhost:3001> in your browser.
+
+> <http://localhost:3001> is the **landing page** (with the trailer). The dashboard lives at <http://localhost:3001/app>: use the **Go to App** button, or bookmark it. To stop the app, press `Ctrl + C` in the terminal.
 
 ---
 

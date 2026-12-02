@@ -43,6 +43,6 @@ if "%PRIMERA%"=="1" (
 )
 
 echo  Iniciando Jobberson en http://localhost:3001 ...
-start "" /min cmd /c "timeout /t 10 >nul & start http://localhost:3001"
+start "" /min cmd /c "timeout /t 10 >nul & start http://localhost:3001/app"
 call npm start
 pause

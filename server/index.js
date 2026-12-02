@@ -258,7 +258,7 @@ app.use((req, res, next) => {
       failures.delete(ip);
       res.setHeader('Set-Cookie', `jb_pin=${PIN}; Path=/; Max-Age=2592000; HttpOnly; SameSite=Strict`);
       log('acceso móvil', bareIp(ip)); save();
-      return res.redirect('/');
+      return res.redirect('/app');
     }
     const n = (f?.n || 0) + 1;
     failures.set(ip, { n, until: n >= 10 ? Date.now() + 15 * 60000 : 0 });

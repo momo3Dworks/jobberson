@@ -104,6 +104,8 @@ Reemplaza cada `[COMPLETA: …]` con tu experiencia real: 2 o 3 logros con núme
 
 ## Uso diario
 
+> <http://localhost:3001> es la **portada** (con el trailer). El dashboard está en <http://localhost:3001/app>: usa el botón **Ve a la App** o guárdalo en favoritos.
+
 1. **Contactos:** agrega contactos a mano o importa una lista (`data/leads.research.json`, ver `docs/CONTACTOS.md`). Usa solo emails publicados por la propia empresa.
 2. **Generar borradores:** selecciona contactos para crear los correos con su plantilla. También puedes **cargar correos a medida** (`data/custom-emails*.js`).
 3. **Borradores:** reescribe la línea `[PERSONALIZA: …]` con algo concreto de cada empresa. Después, **Aprobar** y **Enviar**, o **Enviar aprobados** para ponerlos en cola.
